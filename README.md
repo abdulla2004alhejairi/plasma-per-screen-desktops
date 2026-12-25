@@ -63,8 +63,6 @@ desktop > **Add Panel**. Then in each task bar's settings, turn on **Show only t
 
 ## Notes
 
-- When you undock, the panel helper restarts `plasmashell` once (about 2 s) to put the desktop switcher back in place.
-  Plasma can't insert a widget at a given position while it's running.
 - Logs: `journalctl --user -u panel-pager-toggle`
 - On every screen change, windows stranded on the wrong screen are moved to the screen that shows their desktop.
   KWin doesn't always do this itself on reconnect, which leaves windows invisible. Snapped (tiled) windows keep
