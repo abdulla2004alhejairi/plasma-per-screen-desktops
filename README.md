@@ -26,8 +26,8 @@ This repo fixes those problems with two small pieces.
 ## Requirements
 
 - KDE Plasma 6 with per-output virtual desktops (tested on Plasma 6.8.4, Wayland)
-- `kpackagetool6`, `kwriteconfig6`, `kreadconfig6` and `qdbus6`, which come with Plasma
-- At least as many virtual desktops as screens
+- `kpackagetool6`, `kwriteconfig6`, `kreadconfig6` and `qdbus6`, which come with Plasma, and `python3`
+- At least as many virtual desktops as screens (`install.sh` adds any that are missing)
 
 ## Install
 
