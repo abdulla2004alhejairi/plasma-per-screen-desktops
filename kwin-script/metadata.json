@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Id": "screen-desktops",
+    "Name": "Screen Desktops",
+    "Description": "Pins each screen to its own virtual desktop (per-output virtual desktops) and keeps it there across docking and undocking.",
+    "Authors": [{ "Name": "abdulla2004alhejairi" }],
+    "Version": "1.0",
+    "License": "MIT",
+    "EnabledByDefault": true
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js",
+  "KPackageStructure": "KWin/Script"
+}

@@ -1,0 +1,6 @@
+[Unit]
+Description=Adjust primary Plasma panel for docked vs. laptop-only
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/panel-pager-toggle
