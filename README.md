@@ -65,10 +65,11 @@ desktop > **Add Panel**. Then in each task bar's settings, turn on **Show only t
 
 - Logs: `journalctl --user -u panel-pager-toggle`
 - Layouts are remembered in memory only, so they're lost when you log out or KWin restarts. A layout is saved
-  about a second after you move, snap or resize a window, and nothing is recorded during the ~1.5 s after a screen
+  about a second after you move, snap or resize a window, and nothing is recorded during the ~3.5 s after a screen
   change, so KWin's own shuffling never overwrites it.
-- The first time you use a set of screens there's no saved layout yet. Windows that end up on a screen showing
-  another desktop (invisible) are moved to the screen that shows their desktop.
+- The first time you use a set of screens there's no saved layout yet. Windows keep the desktops they had
+  before, and a window that ends up on a screen showing another desktop (invisible) is moved to the screen that
+  shows its desktop, keeping its relative place and snap. Maximized windows are resized to their new screen.
 - Windows briefly appear on every desktop while they're being put back. KWin won't move a window that's hidden,
   snapped, maximized or fullscreen, so the script lifts those states for a moment and then restores them.
 
