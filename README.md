@@ -9,6 +9,8 @@ desktop. On its own, though, it has some rough edges:
   screen is already showing.
 - Plugging or unplugging any screen also reshuffles the desktops on the **other** screens.
 - New windows open on whatever desktop a screen happens to show, so windows pile up on one or two desktops.
+- On reconnect, KWin sometimes leaves a monitor's windows on the laptop screen. That screen shows another
+  desktop, so the windows are invisible.
 - The task bar and desktop switcher don't fit either setup well: docked you don't need a switcher, and laptop-only
   you need the task bar filtered by desktop.
 
@@ -18,7 +20,7 @@ This repo fixes those problems with two small pieces.
 
 | Piece | What it does |
 |---|---|
-| `kwin-script/` — **Screen Desktops** KWin script | Pins every screen to a fixed desktop at login and on every plug or unplug. It applies the mapping again a few times in the first ~2.5 s, because KWin overrides it otherwise. If you switch desktops by hand, that stays until the next screen change. |
+| `kwin-script/` — **Screen Desktops** KWin script | Pins every screen to a fixed desktop at login and on every plug or unplug, and moves stranded windows back to their screen. It applies the mapping again a few times in the first ~2.5 s, because KWin overrides it otherwise. If you switch desktops by hand, that stays until the next screen change. |
 | `bin/panel-pager-toggle` + `systemd/panel-pager-toggle.service` (optional) | Adjusts the primary screen's panel. **Docked:** removes the desktop switcher, and the task bar shows only that screen's windows. **Laptop only:** puts the switcher back after the app launcher, and the task bar shows only the current desktop's windows. The KWin script starts it on every screen change. |
 
 ## Requirements
@@ -64,8 +66,10 @@ desktop > **Add Panel**. Then in each task bar's settings, turn on **Show only t
 - When you undock, the panel helper restarts `plasmashell` once (about 2 s) to put the desktop switcher back in place.
   Plasma can't insert a widget at a given position while it's running.
 - Logs: `journalctl --user -u panel-pager-toggle`
-- Windows that are already open stay on the desktop they're on. After first install, move them to the right
-  desktops once (drag them in Overview, or right-click the title bar > Move to Desktop).
+- On every screen change, windows stranded on the wrong screen are moved to the screen that shows their desktop.
+  KWin doesn't always do this itself on reconnect, which leaves windows invisible. Snapped (tiled) windows keep
+  their place but come back floating. To move the screen's windows the first time, put each window on the right
+  desktop once (right-click the title bar > Move to Desktop).
 
 ## Uninstall
 

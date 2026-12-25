@@ -31,10 +31,36 @@ function assignments() {
 }
 
 function pin() {
+  const screenOf = new Map();  // desktop -> the screen pinned to it
   for (const [o, n] of assignments()) {
     const d = workspace.desktops[n - 1];
-    if (d && workspace.currentDesktopForScreen(o) !== d) workspace.setCurrentDesktopForScreen(d, o);
+    if (!d) continue;
+    screenOf.set(d, o);
+    if (workspace.currentDesktopForScreen(o) !== d) workspace.setCurrentDesktopForScreen(d, o);
   }
+  // KWin doesn't always send windows back to their monitor on reconnect, which leaves them on a screen that
+  // shows another desktop (invisible). Move each single-desktop window to the screen pinned to its desktop.
+  for (const w of workspace.windowList()) {
+    if (!w.normalWindow || w.onAllDesktops || w.desktops.length !== 1) continue;
+    const to = screenOf.get(w.desktops[0]);
+    if (to && w.output !== to) moveWindow(w, to);
+  }
+}
+
+// KWin won't move a window whose desktop isn't showing on its screen, and won't move a tiled window, so show
+// that desktop for a moment, untile, move (keeping the tile's place as a floating window), then switch back.
+function moveWindow(w, to) {
+  const from = w.output, desk = w.desktops[0], back = workspace.currentDesktopForScreen(from);
+  const rel = w.tile ? w.tile.relativeGeometry : null;
+  workspace.setCurrentDesktopForScreen(desk, from);
+  w.tile = null;
+  workspace.sendClientToScreen(w, to);
+  if (rel) {
+    const a = workspace.clientArea(KWin.MaximizeArea, to, desk);
+    w.frameGeometry = { x: a.x + rel.x * a.width, y: a.y + rel.y * a.height,
+                        width: rel.width * a.width, height: rel.height * a.height };
+  }
+  workspace.setCurrentDesktopForScreen(back, from);
 }
 
 // One reusable timer per delay; a new screen change restarts them, so bursts don't pile up.
