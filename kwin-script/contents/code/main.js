@@ -1,12 +1,14 @@
 // Screen Desktops: pins each screen to its own virtual desktop when KWin's per-output virtual desktops are on.
 //
-// MAP: output name -> virtual desktop number (1-based, by position). Find your output names with
-// `kscreen-doctor -o`. Screens not listed get desktops in the order KWin lists them (1, 2, 3, ...).
-const MAP = {
-  // "eDP-1": 1,
-  // "HDMI-A-1": 2,
-  // "DP-1": 3,
-};
+// Mapping of output name -> virtual desktop number (1-based, by position), read from kwinrc so it survives
+// upgrades:  kwriteconfig6 --file kwinrc --group Script-screen-desktops --key Map "eDP-1=1,HDMI-A-1=2"
+// Find output names with `kscreen-doctor -o`. Screens not listed get the lowest desktops the map doesn't use,
+// left to right (then top to bottom) by position.
+const MAP = {};
+for (const pair of String(readConfig("Map", "")).split(",")) {
+  const m = pair.trim().match(/^(.+?)\s*=\s*(\d+)$/);
+  if (m && +m[2] > 0) MAP[m[1]] = +m[2];
+}
 
 // Every screen is set again whenever a screen appears or goes away (login, dock, unplug): KWin reshuffles the
 // other screens' desktops on any plug/unplug, and restores its own idea of a new screen's desktop a moment after it
@@ -14,28 +16,39 @@ const MAP = {
 const DELAYS = [0, 400, 1200, 2500];
 let seen = new Set();
 
-function desktopFor(output, index) {
-  const n = MAP[output.name] || index + 1;
-  return workspace.desktops[n - 1] || null;
-}
-
-function pin(names) {
-  workspace.screens.forEach((o, i) => {
-    if (!names.has(o.name)) return;
-    const d = desktopFor(o, i);
-    if (d && workspace.currentDesktopForScreen(o) !== d) workspace.setCurrentDesktopForScreen(d, o);
-  });
-}
-
-function schedule(names) {
-  for (const ms of DELAYS) {
-    if (ms === 0) { pin(names); continue; }
-    const t = new QTimer();
-    t.singleShot = true;
-    t.interval = ms;
-    t.timeout.connect(() => pin(names));
-    t.start();
+// Desktop number for each present screen: MAP first, then unmapped screens fill the lowest unused numbers.
+function assignments() {
+  const used = new Set(Object.values(MAP));
+  const out = new Map();
+  let next = 1;
+  const screens = [...workspace.screens].sort((a, b) => a.geometry.x - b.geometry.x || a.geometry.y - b.geometry.y);
+  for (const o of screens) {
+    let n = MAP[o.name];
+    if (!n) { while (used.has(next)) next++; n = next; used.add(n); }
+    out.set(o, n);
   }
+  return out;
+}
+
+function pin() {
+  for (const [o, n] of assignments()) {
+    const d = workspace.desktops[n - 1];
+    if (d && workspace.currentDesktopForScreen(o) !== d) workspace.setCurrentDesktopForScreen(d, o);
+  }
+}
+
+// One reusable timer per delay; a new screen change restarts them, so bursts don't pile up.
+const timers = DELAYS.filter(ms => ms > 0).map(ms => {
+  const t = new QTimer();
+  t.singleShot = true;
+  t.interval = ms;
+  t.timeout.connect(pin);
+  return t;
+});
+
+function schedule() {
+  pin();
+  for (const t of timers) { t.stop(); t.start(); }
 }
 
 function onScreens() {
@@ -43,7 +56,7 @@ function onScreens() {
   const changed = present.size !== seen.size || [...present].some(n => !seen.has(n));
   seen = present;
   if (!changed) return;
-  schedule(present);
+  schedule();
   // Optional helper (bin/panel-pager-toggle): adjusts the primary panel for docked vs. laptop-only.
   // Does nothing if the user unit is not installed.
   callDBus("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager",

@@ -6,32 +6,66 @@
 # Plasma can't place a widget at a given position while running, so re-adding the pager restarts plasmashell.
 F=$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc
 ev() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
-wait_shell() { for _ in $(seq 30); do qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && return; sleep 1; done; }
+shell_up() { qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; }
+wait_shell() { for _ in $(seq 30); do shell_up && return 0; sleep 1; done; return 1; }
 
-sleep 2
-wait_shell
-read -r screens panel pagers < <(ev '
-var m = panels().filter(function(p){ return p.screen === 0; })[0];
-print(screenCount + " " + (m ? m.id : 0) + " " + (m ? m.widgets("org.kde.plasma.pager").length : 0));')
-[ "${panel:-0}" = 0 ] && exit 0
+stop_shell() {
+  if systemctl --user is-active -q plasma-plasmashell.service; then
+    systemctl --user stop plasma-plasmashell.service; UNIT=1
+  else
+    kquitapp6 plasmashell >/dev/null 2>&1; UNIT=0
+  fi
+  for _ in $(seq 20); do pgrep -u "$USER" -x plasmashell >/dev/null || return 0; sleep 0.5; done
+}
+start_shell() {
+  if [ "$UNIT" = 1 ]; then systemctl --user start plasma-plasmashell.service
+  else setsid -f plasmashell >/dev/null 2>&1; fi
+}
+
+state() {  # -> "screens panel pagers" for the primary screen's panel, preferring one with a task manager
+  ev '
+var ps = panels().filter(function(p){ return p.screen === 0; });
+var m = ps.filter(function(p){ return p.widgets("org.kde.plasma.icontasks").length + p.widgets("org.kde.plasma.taskmanager").length > 0; })[0] || ps[0];
+print(screenCount + " " + (m ? m.id : 0) + " " + (m ? m.widgets("org.kde.plasma.pager").length : 0));'
+}
+
+apply() {
+read -r screens panel pagers < <(state)
+[[ "$screens" =~ ^[0-9]+$ && "$panel" =~ ^[1-9][0-9]*$ && "$pagers" =~ ^[0-9]+$ ]] || return 1
 
 if [ "$screens" -gt 1 ] && [ "$pagers" -gt 0 ]; then
   ev "panelById($panel).widgets('org.kde.plasma.pager').forEach(function(w){ w.remove(); });"
 elif [ "$screens" -eq 1 ] && [ "$pagers" -eq 0 ]; then
-  systemctl --user stop plasma-plasmashell.service
-  new=$(( $(grep -oP '^\[Containments\]\[[0-9]+\]\[Applets\]\[\K[0-9]+' "$F" | sort -n | tail -1) + 1 ))
+  stop_shell
+  # Containments and applets share one id space: take the highest id used anywhere.
+  new=$(( $(grep -oP '^\[Containments\]\K(\[[0-9]+\]|\[Applets\])+' "$F" | grep -oP '[0-9]+' | sort -n | tail -1) + 1 ))
   kwriteconfig6 --file "$F" --group Containments --group "$panel" --group Applets --group "$new" --key plugin org.kde.plasma.pager
   kwriteconfig6 --file "$F" --group Containments --group "$panel" --group Applets --group "$new" --key immutability 1
   order=$(kreadconfig6 --file "$F" --group Containments --group "$panel" --group General --key AppletOrder)
-  first=${order%%;*}; rest=${order#*;}; [ "$rest" = "$order" ] && rest=""
-  # Pager goes right after the first widget (usually the app launcher).
-  kwriteconfig6 --file "$F" --group Containments --group "$panel" --group General --key AppletOrder "$first;$new${rest:+;$rest}"
-  systemctl --user start plasma-plasmashell.service
-  wait_shell; sleep 1
+  if [ -n "$order" ]; then
+    # Pager goes right after the first widget (usually the app launcher).
+    first=${order%%;*}; rest=${order#*;}; [ "$rest" = "$order" ] && rest=""
+    kwriteconfig6 --file "$F" --group Containments --group "$panel" --group General --key AppletOrder "$first;$new${rest:+;$rest}"
+  fi
+  start_shell
+  wait_shell || return 1
+  sleep 1
 fi
 
 alone=false; [ "$screens" -eq 1 ] && alone=true
 ev "panelById($panel).widgets().forEach(function(w){
   if (w.type !== 'org.kde.plasma.icontasks' && w.type !== 'org.kde.plasma.taskmanager') return;
   w.currentConfigGroup = ['General'];
-  w.writeConfig('showOnlyCurrentDesktop', $alone); w.writeConfig('showOnlyCurrentScreen', true); w.reloadConfig(); });"
+  w.writeConfig('showOnlyCurrentDesktop', $alone); w.writeConfig('showOnlyCurrentScreen', true); w.reloadConfig(); });" >/dev/null
+}
+
+# Screens can change again while this runs (a later start request merges into this run), so repeat until the
+# screen count stays the same across a pass.
+sleep 2
+wait_shell || exit 0
+for _ in 1 2 3; do
+  apply || exit 0
+  sleep 1
+  read -r now _ < <(state)
+  [ "$now" = "$screens" ] && break
+done

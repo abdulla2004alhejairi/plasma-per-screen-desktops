@@ -32,7 +32,7 @@ This repo fixes those problems with two small pieces.
 ```bash
 git clone https://github.com/abdulla2004alhejairi/plasma-per-screen-desktops
 cd plasma-per-screen-desktops
-./install.sh             # KWin script + panel helper
+./install.sh             # KWin script + panel helper (also use this to update)
 ./install.sh --no-panel  # KWin script only
 ```
 
@@ -42,23 +42,17 @@ Then choose which screen gets which desktop. List your output names:
 kscreen-doctor -o
 ```
 
-and edit `MAP` at the top of `~/.local/share/kwin/scripts/screen-desktops/contents/code/main.js`:
-
-```js
-const MAP = {
-  "eDP-1": 1,     // laptop
-  "DVI-I-2": 2,
-  "DVI-I-1": 3,
-  "DVI-I-3": 4,
-};
-```
-
-Screens that aren't listed get desktops in the order KWin lists them. To reload after editing:
+and save the mapping in KWin's config (it survives updates):
 
 ```bash
-qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript screen-desktops
-qdbus6 org.kde.KWin /KWin reconfigure
+kwriteconfig6 --file kwinrc --group Script-screen-desktops --key Map "eDP-1=1,DVI-I-2=2,DVI-I-1=3,DVI-I-3=4"
+./install.sh   # reloads the script so it picks up the new mapping
 ```
+
+Screens not in the mapping get the lowest desktops it doesn't use, left to right by position. With no
+mapping at all, screens are numbered left to right.
+
+If screens don't get separate desktops right after the first install, log out and back in once.
 
 ## Panels on every screen
 

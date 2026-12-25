@@ -19,5 +19,18 @@ fi
 
 qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript screen-desktops >/dev/null 2>&1 || true
 qdbus6 org.kde.KWin /KWin reconfigure
-echo "Installed. Make sure you have at least as many virtual desktops as screens (System Settings > Virtual Desktops)."
-echo "Edit MAP in ~/.local/share/kwin/scripts/screen-desktops/contents/code/main.js to choose which screen gets which desktop."
+for _ in $(seq 20); do
+  [ "$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.isScriptLoaded screen-desktops 2>/dev/null)" = true ] && break
+  sleep 0.5
+done
+[ "$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.isScriptLoaded screen-desktops 2>/dev/null)" = true ] \
+  || echo "Warning: KWin hasn't loaded the script yet; check System Settings > Window Management > KWin Scripts."
+desktops=$(kreadconfig6 --file kwinrc --group Desktops --key Number --default 1)
+screens=$(kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -c '^Output:' || true)
+echo "Installed."
+if [ "${screens:-0}" -gt "$desktops" ]; then
+  echo "Warning: $screens screens but only $desktops virtual desktop(s). Add more in System Settings > Virtual Desktops."
+fi
+echo "Choose which screen gets which desktop (names from kscreen-doctor -o), then re-run this script:"
+echo "  kwriteconfig6 --file kwinrc --group Script-screen-desktops --key Map \"eDP-1=1,HDMI-A-1=2\""
+echo "If screens don't get separate desktops yet, log out and back in once."
