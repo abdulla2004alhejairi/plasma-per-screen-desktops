@@ -2,9 +2,9 @@
   "KPlugin": {
     "Id": "screen-desktops",
     "Name": "Screen Desktops",
-    "Description": "Pins each screen to its own virtual desktop (per-output virtual desktops) and keeps it there across docking and undocking.",
+    "Description": "Pins each screen to its own virtual desktop (per-output virtual desktops) and remembers window layouts for each set of screens, so docking and undocking put everything back.",
     "Authors": [{ "Name": "abdulla2004alhejairi" }],
-    "Version": "1.0",
+    "Version": "1.1",
     "License": "MIT",
     "EnabledByDefault": true
   },

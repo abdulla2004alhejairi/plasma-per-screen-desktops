@@ -21,7 +21,7 @@ This repo fixes those problems with two small pieces.
 | Piece | What it does |
 |---|---|
 | `kwin-script/` — **Screen Desktops** KWin script | Pins every screen to a fixed desktop at login and on every plug or unplug. Remembers every window's screen, desktop, position, snap, maximized and fullscreen state for each set of screens (docked, laptop only, …), and restores that layout when you switch back. It applies the mapping again a few times in the first ~2.5 s, because KWin overrides it otherwise. If you switch desktops by hand, that stays until the next screen change. |
-| `bin/panel-pager-toggle` + `systemd/panel-pager-toggle.service` (optional) | Adjusts the primary screen's panel. **Docked:** removes the desktop switcher, and the task bar shows only that screen's windows. **Laptop only:** puts the switcher back after the app launcher, and the task bar shows only the current desktop's windows. The KWin script starts it on every screen change. |
+| `bin/panel-pager-toggle` + `systemd/panel-pager-toggle.service` (optional) | Adjusts the primary screen's panel. **Docked:** removes the desktop switcher, and the task bar shows only that screen's windows. **Laptop only:** puts the switcher back after the app launcher, and the task bar shows only the current desktop's windows. The KWin script starts it on every screen change. It takes over that task bar's "current desktop" and "current screen" filters. |
 
 ## Requirements
 
@@ -60,6 +60,8 @@ If screens don't get separate desktops right after the first install, log out an
 
 Plasma doesn't add panels to new screens by itself. Add one to each external screen by right-clicking its
 desktop > **Add Panel**. Then in each task bar's settings, turn on **Show only tasks from the current screen**.
+New panels come with Plasma's default pinned apps; change them in the task bar's settings if you want the same
+pins as your main panel.
 
 ## Notes
 

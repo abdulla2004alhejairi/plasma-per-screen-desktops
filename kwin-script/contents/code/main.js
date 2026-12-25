@@ -336,9 +336,13 @@ function onScreens() {
            "StartUnit", "panel-pager-toggle.service", "replace");
 }
 
-workspace.windowList().forEach(watch);
-workspace.windowAdded.connect(w => { watch(w); captureSoon(); });
-workspace.windowRemoved.connect(captureSoon);
-workspace.screensChanged.connect(onScreens);
-workspace.desktopsChanged.connect(() => { seen = new Set(); onScreens(); });
-onScreens();
+if (typeof workspace.setCurrentDesktopForScreen !== "function" || typeof workspace.currentDesktopForScreen !== "function") {
+  print("screen-desktops: this KWin has no per-output virtual desktops; the script does nothing.");
+} else {
+  workspace.windowList().forEach(watch);
+  workspace.windowAdded.connect(w => { watch(w); captureSoon(); });
+  workspace.windowRemoved.connect(captureSoon);
+  workspace.screensChanged.connect(onScreens);
+  workspace.desktopsChanged.connect(() => { seen = new Set(); onScreens(); });
+  onScreens();
+}

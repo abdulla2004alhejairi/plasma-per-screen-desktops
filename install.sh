@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if ! qdbus6 org.kde.KWin /KWin >/dev/null 2>&1; then
+  echo "KWin isn't reachable on D-Bus. Run this from inside your Plasma session (not a TTY or SSH session)." >&2
+  exit 1
+fi
+
 kwriteconfig6 --file kwinrc --group Windows --key PerOutputVirtualDesktops true
 if kpackagetool6 --type KWin/Script --show screen-desktops >/dev/null 2>&1; then
   kpackagetool6 --type KWin/Script --upgrade kwin-script
@@ -19,11 +24,11 @@ fi
 
 # Every screen needs a desktop of its own: add desktops at the end if there are fewer than the number of
 # connected screens, or than the highest desktop number in the mapping.
-screens=$(kscreen-doctor -j 2>/dev/null | python3 -c 'import json,sys
+screens=$({ kscreen-doctor -j 2>/dev/null || true; } | python3 -c 'import json,sys
 try: print(sum(1 for o in json.load(sys.stdin).get("outputs", []) if o.get("connected") and o.get("enabled")))
 except Exception: print(0)')
 need=${screens:-0}
-map=$(kreadconfig6 --file kwinrc --group Script-screen-desktops --key Map)
+map=$(kreadconfig6 --file kwinrc --group Script-screen-desktops --key Map || true)
 for n in $(grep -oP '=\s*\K[0-9]+' <<<"$map" || true); do if [ "$n" -gt "$need" ]; then need=$n; fi; done
 have=$(qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.count 2>/dev/null || echo 0)
 if [[ "$have" =~ ^[0-9]+$ ]] && [ "$have" -gt 0 ] && [ "$need" -gt "$have" ]; then
