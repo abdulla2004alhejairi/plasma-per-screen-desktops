@@ -68,8 +68,9 @@ desktop > **Add Panel**. Then in each task bar's settings, turn on **Show only t
 - Logs: `journalctl --user -u panel-pager-toggle`
 - On every screen change, windows stranded on the wrong screen are moved to the screen that shows their desktop.
   KWin doesn't always do this itself on reconnect, which leaves windows invisible. Snapped (tiled) windows keep
-  their place but come back floating. To move the screen's windows the first time, put each window on the right
-  desktop once (right-click the title bar > Move to Desktop).
+  their place but come back floating.
+- After the first install, put each open window on its screen's desktop once (right-click the title bar >
+  Move to Desktop). From then on they follow their screen.
 
 ## Uninstall
 
