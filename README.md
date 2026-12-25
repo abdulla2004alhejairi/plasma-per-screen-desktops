@@ -9,8 +9,8 @@ desktop. On its own, though, it has some rough edges:
   screen is already showing.
 - Plugging or unplugging any screen also reshuffles the desktops on the **other** screens.
 - New windows open on whatever desktop a screen happens to show, so windows pile up on one or two desktops.
-- On reconnect, KWin sometimes leaves a monitor's windows on the laptop screen. That screen shows another
-  desktop, so the windows are invisible.
+- On unplug, KWin moves the monitors' windows onto the laptop and can change their desktops. On reconnect it
+  doesn't put them back, and some end up on a screen showing another desktop, so they're invisible.
 - The task bar and desktop switcher don't fit either setup well: docked you don't need a switcher, and laptop-only
   you need the task bar filtered by desktop.
 
@@ -20,7 +20,7 @@ This repo fixes those problems with two small pieces.
 
 | Piece | What it does |
 |---|---|
-| `kwin-script/` — **Screen Desktops** KWin script | Pins every screen to a fixed desktop at login and on every plug or unplug, and moves stranded windows back to their screen. It applies the mapping again a few times in the first ~2.5 s, because KWin overrides it otherwise. If you switch desktops by hand, that stays until the next screen change. |
+| `kwin-script/` — **Screen Desktops** KWin script | Pins every screen to a fixed desktop at login and on every plug or unplug. Remembers every window's screen, desktop, position, snap, maximized and fullscreen state for each set of screens (docked, laptop only, …), and restores that layout when you switch back. It applies the mapping again a few times in the first ~2.5 s, because KWin overrides it otherwise. If you switch desktops by hand, that stays until the next screen change. |
 | `bin/panel-pager-toggle` + `systemd/panel-pager-toggle.service` (optional) | Adjusts the primary screen's panel. **Docked:** removes the desktop switcher, and the task bar shows only that screen's windows. **Laptop only:** puts the switcher back after the app launcher, and the task bar shows only the current desktop's windows. The KWin script starts it on every screen change. |
 
 ## Requirements
@@ -64,11 +64,13 @@ desktop > **Add Panel**. Then in each task bar's settings, turn on **Show only t
 ## Notes
 
 - Logs: `journalctl --user -u panel-pager-toggle`
-- On every screen change, windows stranded on the wrong screen are moved to the screen that shows their desktop.
-  KWin doesn't always do this itself on reconnect, which leaves windows invisible. Snapped (tiled) windows keep
-  their place but come back floating.
-- After the first install, put each open window on its screen's desktop once (right-click the title bar >
-  Move to Desktop). From then on they follow their screen.
+- Layouts are remembered in memory only, so they're lost when you log out or KWin restarts. A layout is saved
+  about a second after you move, snap or resize a window, and nothing is recorded during the ~1.5 s after a screen
+  change, so KWin's own shuffling never overwrites it.
+- The first time you use a set of screens there's no saved layout yet. Windows that end up on a screen showing
+  another desktop (invisible) are moved to the screen that shows their desktop.
+- Windows briefly appear on every desktop while they're being put back. KWin won't move a window that's hidden,
+  snapped, maximized or fullscreen, so the script lifts those states for a moment and then restores them.
 
 ## Uninstall
 
